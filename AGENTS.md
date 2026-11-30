@@ -34,6 +34,12 @@ changes a file. No `template.json` means this site wasn't built from a template:
 If it can't finish, `upgrade.md` says how to put everything back: then do their task and say so in plain words. Never patch
 these problems by hand in your own code, and never publish a half-done upgrade.
 
+**A website the owner turned into an app.** If `template.json` says `"template": "astro-static"`, the owner switched this
+website to an app in the dashboard (the database toggle): its backend and Site Database are on, but its code is still the website
+template's. Move it onto this template first, as `upgrade.md` "From a website" says, then do their task. Say one plain line, such as "Your site
+is now an app. I'm moving it onto the app setup first, then I'll do what you asked". Never refuse a database, sign-in or any other app
+feature because the code is a static site, and never tell the owner to switch it to an app: they already did.
+
 **On a developer's own computer.** If `DEVELOPERS.md` exists at the top of this project, read it first: it says how this
 copy is set up and kept up to date. There an upgrade is a `git merge` of the template's newest release, not `upgrade.md` step 1
 (`upgrade.md` "On a developer's own computer" has the commands). Never edit the template's own files (listed under

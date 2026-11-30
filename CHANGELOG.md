@@ -4,6 +4,13 @@ Template releases. `npm run platform -- check` says when a newer one is out;
 `npm run platform -- upgrade` applies it (see `scripts/platform.mjs`).
 Managed by the template: replaced on upgrade.
 
+## 0.10.28
+
+A website the owner turned into an app (the database toggle) moves onto this template. Not a required upgrade.
+- `AGENTS.md` "A website the owner turned into an app" (new): when `template.json` says `astro-static`, move the site first;
+  never refuse an app feature because the code is static.
+- `docs/agent/upgrade.md` "From a website" (new): the steps, keeping every page, post, image and the website's look.
+
 ## 0.10.27
 
 **Required upgrade.** The owner's own files: they upload photos, documents and videos in the dashboard (Storage, or the
