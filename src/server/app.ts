@@ -9,6 +9,7 @@ import {syncPermissions} from '../platform/permission-sync';
 import {authSettings} from './auth-settings';
 import {checkoutRoutes, membershipRoutes} from './routes/checkout';
 import {abilitiesFor, CATALOGUE} from './permissions';
+import {mobileRoutes} from './mobile';
 import {jobRoutes} from './routes/jobs';
 import {siteRoutes} from './routes/site';
 
@@ -28,6 +29,7 @@ import {siteRoutes} from './routes/site';
  *   *    /jobs/...      the job board (Site Database)           routes/jobs.ts
  *   *    /checkout/...  start and confirm a payment             routes/checkout.ts
  *   *    /memberships/... the member's memberships               routes/checkout.ts
+ *   *    /mobile/v1/...  the phone app's own API, by version      mobile/ (docs/agent/mobile-api.md)
  *
  * Add a feature as a new `routes/<name>.ts` and one `.route()` line below,
  * CHAINED so `AppType` carries every route to the typed client. Errors are
@@ -74,6 +76,8 @@ export const app = new Hono()
   .route('/site', siteRoutes)
   .route('/jobs', jobRoutes)
   .route('/memberships', membershipRoutes)
+  // The phone app's own routes, one folder per API version (src/server/mobile/). Keep this line.
+  .route('/mobile', mobileRoutes)
 
   .notFound(c => c.json(problem('not_found', 'No such Site API route.'), 404))
   .onError((err, c) => {

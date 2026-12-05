@@ -14,6 +14,7 @@ import {
 import {useEffect, useRef, useState} from 'react';
 
 import type {Abilities} from '../lib/types';
+import {backendOnly} from '../platform/backend-only';
 import {logout} from '../platform/browser';
 import {
   auditQuery,
@@ -113,6 +114,13 @@ export function RouteError({error}: ErrorComponentProps) {
 type NavItem = {to: string; label: string; icon: IconName; exact?: boolean; ability?: keyof Abilities};
 
 /**
+ * Backend only (`site-mode.json`, `src/platform/backend-only.ts`): no website, a phone app is the client.
+ * The admin then has no website to go back to, and no job board (its public pages answer 404), so the
+ * Jobs screen, its tiles and every "website" link are left out.
+ */
+const hasWebsite = !backendOnly;
+
+/**
  * The sidebar, in groups. `ability` hides an item the visitor may not use;
  * that only HIDES it, the route's guard is the enforcement. A group with no
  * visible item is not shown.
@@ -128,7 +136,7 @@ const NAV_GROUPS: {label: string; items: NavItem[]}[] = [
   {
     label: 'Manage',
     items: [
-      {to: '/jobs', label: 'Jobs', icon: 'briefcase', ability: 'manageJobs'},
+      ...(hasWebsite ? [{to: '/jobs', label: 'Jobs', icon: 'briefcase' as const, ability: 'manageJobs' as const}] : []),
       {to: '/users', label: 'Users', icon: 'users', ability: 'manageUsers'},
       {to: '/roles', label: 'Roles', icon: 'shield', ability: 'manageRoles'},
       {to: '/activity', label: 'Activity', icon: 'activity', ability: 'readAudit'},
@@ -274,10 +282,17 @@ function Shell() {
   return (
     <div className="app-shell" data-nav-open={open ? '' : undefined}>
       <aside className="app-sidebar" aria-label="Sidebar">
-        <a className="app-brand" href="/">
-          <span className="app-brand-mark">{logo ? <img src={logo} alt="" /> : initials(name) || '·'}</span>
-          <span className="app-brand-name">{name}</span>
-        </a>
+        {hasWebsite ? (
+          <a className="app-brand" href="/">
+            <span className="app-brand-mark">{logo ? <img src={logo} alt="" /> : initials(name) || '·'}</span>
+            <span className="app-brand-name">{name}</span>
+          </a>
+        ) : (
+          <Link className="app-brand" to="/">
+            <span className="app-brand-mark">{logo ? <img src={logo} alt="" /> : initials(name) || '·'}</span>
+            <span className="app-brand-name">{name}</span>
+          </Link>
+        )}
         <nav className="app-nav" aria-label="Dashboard">
           {NAV_GROUPS.map(group => {
             const items = group.items.filter(item => !item.ability || abilities?.[item.ability]);
@@ -295,12 +310,14 @@ function Shell() {
             );
           })}
         </nav>
-        <div className="app-sidebar-foot">
-          <a className="app-nav-link" href="/">
-            <Icon name="arrow-left" size={18} />
-            Back to the website
-          </a>
-        </div>
+        {hasWebsite && (
+          <div className="app-sidebar-foot">
+            <a className="app-nav-link" href="/">
+              <Icon name="arrow-left" size={18} />
+              Back to the website
+            </a>
+          </div>
+        )}
       </aside>
       <button type="button" className="app-scrim" aria-label="Close the menu" tabIndex={-1} onClick={() => setOpen(false)} />
 
@@ -344,7 +361,9 @@ function Shell() {
                   ...themeItems,
                   'separator',
                   {label: 'Your account', icon: 'user', onSelect: () => void navigate({to: '/account'})},
-                  {label: 'Back to the website', icon: 'globe', onSelect: () => window.location.assign('/')},
+                  ...(hasWebsite
+                    ? [{label: 'Back to the website', icon: 'globe' as const, onSelect: () => window.location.assign('/')}]
+                    : []),
                   'separator',
                   {
                     label: 'Sign out',
@@ -379,7 +398,7 @@ const overviewRoute = createRoute({
     const can = me?.abilities;
     await warm(
       ...(can?.manageUsers ? [queryClient.ensureQueryData(firstUsersQuery)] : []),
-      ...(can?.manageJobs ? [queryClient.ensureQueryData(firstJobsQuery)] : []),
+      ...(can?.manageJobs && hasWebsite ? [queryClient.ensureQueryData(firstJobsQuery)] : []),
       ...(can?.readAudit ? [queryClient.ensureQueryData(firstAuditQuery)] : [])
     );
   },
@@ -446,7 +465,7 @@ const devRoutes = import.meta.env.DEV
 export const routeTree = rootRoute.addChildren([
   overviewRoute,
   accountRoute,
-  jobsRoute,
+  ...(hasWebsite ? [jobsRoute] : []),
   usersRoute,
   rolesRoute,
   activityRoute,

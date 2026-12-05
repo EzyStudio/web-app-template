@@ -11,6 +11,7 @@
  * per screen.
  */
 import App from '../../layouts/App.astro';
+import {backendOnly} from '../../platform/backend-only';
 import {config} from '../../platform/config';
 import PortalApp from '../../portal/PortalApp';
 import {pageContext} from '../../server/page';
@@ -42,7 +43,8 @@ const open = viewer.state === 'user' || config.preview;
           <div class="actions">
             <a class="button" href={`/account/login/?next=${back}`}>Sign in</a>
             <a class="button ghost" href={`/account/register/?next=${back}`}>Create an account</a>
-            <a class="button link" href="/">Back to the website</a>
+            {/* Backend only (`site-mode.json`): there is no website to go back to. */}
+            {!backendOnly && <a class="button link" href="/">Back to the website</a>}
           </div>
         </div>
       </main>

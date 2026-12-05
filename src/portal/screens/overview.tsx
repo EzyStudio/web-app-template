@@ -1,6 +1,7 @@
 import {useQuery} from '@tanstack/react-query';
 import {Link} from '@tanstack/react-router';
 
+import {backendOnly} from '../../platform/backend-only';
 import {firstAuditQuery, firstJobsQuery, firstUsersQuery, healthQuery, siteQuery, twoFactorQuery} from '../queries';
 import {ago, pageCount, useMe, when} from '../shared';
 import {Badge, buttonClass, Card, EmptyState, ErrorNote, Icon, type IconName, LoadingBlock, Notice, PageHeader, ProgressBar, Stat} from '../ui';
@@ -15,19 +16,35 @@ import {Badge, buttonClass, Card, EmptyState, ErrorNote, Icon, type IconName, Lo
  */
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/**
+ * The name the owner's account gets when "View as admin" first makes it (`src/platform/auth/owner.ts`).
+ * It is a placeholder, not a name: "Welcome back, Site" would read as a mistake.
+ */
+const OWNER_PLACEHOLDER_NAME = 'Site owner';
+
+/** A first name to greet, or null: never the owner's placeholder. */
+function firstNameOf(viewer: {name?: string | null; platformOwner?: boolean} | undefined): string | null {
+  const name = viewer?.name?.trim();
+  if (!name || (viewer?.platformOwner && name === OWNER_PLACEHOLDER_NAME)) return null;
+  return name.split(/\s+/)[0] ?? null;
+}
+
 export function Overview() {
   const me = useMe();
   const viewer = me.data?.viewer;
   const abilities = me.data?.abilities;
+  // Backend only (`site-mode.json`): no website and no job board, so no jobs here and no "View the website".
+  const hasWebsite = !backendOnly;
+  const manageJobs = Boolean(abilities?.manageJobs) && hasWebsite;
   const health = useQuery(healthQuery);
   const site = useQuery(siteQuery);
   const twoFactor = useQuery(twoFactorQuery);
   // Under the screens' own query keys, so a save there refreshes these too.
   const users = useQuery({...firstUsersQuery, enabled: Boolean(abilities?.manageUsers)});
-  const jobs = useQuery({...firstJobsQuery, enabled: Boolean(abilities?.manageJobs)});
+  const jobs = useQuery({...firstJobsQuery, enabled: manageJobs});
   const activity = useQuery({...firstAuditQuery, enabled: Boolean(abilities?.readAudit)});
   const recent = activity.data?.events.slice(0, 6) ?? [];
-  const firstName = viewer?.name?.split(/\s+/)[0];
+  const firstName = firstNameOf(viewer);
 
   // The checklist: only steps this person can do, each done from real data.
   const steps: {label: string; detail: string; done: boolean | undefined; to?: string; icon: IconName}[] = [
@@ -48,12 +65,12 @@ export function Overview() {
   if (abilities?.manageUsers)
     steps.push({
       label: 'Give someone else admin access',
-      detail: 'So the site never depends on one person.',
+      detail: 'So it never depends on one person.',
       done: users.data ? users.data.users.filter(user => user.roles.some(role => role === 'admin' || role === 'owner')).length > 1 : undefined,
       to: '/users',
       icon: 'user-plus',
     });
-  if (abilities?.manageJobs)
+  if (manageJobs)
     steps.push({
       label: 'Post your first job',
       detail: 'It shows on the public job board at once.',
@@ -68,14 +85,16 @@ export function Overview() {
     <div className="app-page screen-overview">
       <PageHeader
         title={firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
-        description={`Here is what is happening on ${site.data?.site?.name ?? 'your site'}.`}
+        description={`Here is what is happening on ${site.data?.site?.name ?? (hasWebsite ? 'your site' : 'your app')}.`}
         actions={
           <>
-            <a className={buttonClass({variant: 'secondary'})} href="/">
-              <Icon name="globe" size={18} />
-              View the website
-            </a>
-            {abilities?.manageJobs && (
+            {hasWebsite && (
+              <a className={buttonClass({variant: 'secondary'})} href="/">
+                <Icon name="globe" size={18} />
+                View the website
+              </a>
+            )}
+            {manageJobs && (
               <Link className={buttonClass()} to="/jobs">
                 <Icon name="plus" size={18} />
                 Post a job
@@ -102,7 +121,7 @@ export function Overview() {
             to="/users"
           />
         )}
-        {abilities?.manageJobs && (
+        {manageJobs && (
           <Stat
             label="Open jobs"
             icon="briefcase"
