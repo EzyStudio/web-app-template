@@ -4,6 +4,13 @@ Template releases. `npm run platform -- check` says when a newer one is out;
 `npm run platform -- upgrade` applies it (see `scripts/platform.mjs`).
 Managed by the template: replaced on upgrade.
 
+## 0.10.36
+Optional upgrade. The AI no longer hides Buy buttons in test mode. `ready` from the catalogue is the only thing
+that shows or hides a Buy or Subscribe button; a live site the owner keeps in test mode still sells, with test
+cards and `<TestModeBadge />`. A site whose code showed buttons only when `mode === 'live'` showed "Coming soon"
+instead, so nobody could try a test purchase. `docs/agent/payments.md` (sandbox, step 1, "Never") and
+`docs/agent/review.md` (a check for `mode` gates). No code changes.
+
 ## 0.10.35
 Optional upgrade. The admin of a backend-only app (`site-mode.json`) is about the app, not a website:
 - With `backendOnly` the dashboard leaves out the Jobs screen and its overview tile, setup step and "Post a job"
